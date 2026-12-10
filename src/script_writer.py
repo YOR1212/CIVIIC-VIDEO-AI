@@ -72,6 +72,13 @@ _T = {
         ),
         "fallback_bullets": ["Bản chất cốt lõi của {topic}", "Khi nào nên áp dụng", "Cạm bẫy cần tránh"],
     },
+    "es": {
+        "conclusion_heading": "En resumen",
+        "conclusion_keys": ("conclusion", "resumen", "en resumen", "idea clave"),
+        "series_prefix": "Parte",
+        "fallback_narration": "En resumen, asi funciona {topic}.",
+        "fallback_bullets": ["Mecanismo principal", "Aplicacion practica", "Idea clave"],
+    },
     "en": {
         "conclusion_heading": "Takeaways",
         "conclusion_keys": ("conclusion", "takeaway", "recap", "summary", "key points", "to sum up", "in short"),
@@ -178,7 +185,7 @@ _VISUAL_TYPES_SPEC = """CÁC visual_type (chọn loại phù hợp nội dung):
 - "algorithm": đặt "algorithm" là 1 trong: sorting | search | graph | neural_network | matrix_mult | covariance | tree | two_pointers | stack_queue | dp.
 - "diagram": SƠ ĐỒ QUY TRÌNH / LUỒNG DỮ LIỆU / KIẾN TRÚC. 3-5 bước trong "bullets" (mỗi bullet 1 bước để tự động vẽ flowchart động với hạt dữ liệu di chuyển), hoặc dùng visual_type "animation" với preset "flowchart" hoặc "system_layers".
 - "quote": câu chốt ấn tượng đặt vào bullets[0].
-- "challenge": cảnh ĐẶT BÀI TOÁN / NGHỊCH LÝ / BẾ TẮC / SAI LẦM THƯỜNG GẶP -> GIẢI PHÁP ĐỘT PHÁ. Hiển thị Animation Mascot Cô Bé Áo Khoác Tai Thỏ (Bunny Girl Chibi) bối rối trước rắc rối ('?') rồi bừng sáng ý tưởng giải cứu (bóng đèn phát sáng, dấu tích xanh) cực kỳ sinh động! "bullets" gồm 2-4 dòng (nửa đầu: vấn đề / rắc rối; nửa sau: giải pháp).
+- "challenge": cảnh ĐẶT BÀI TOÁN / NGHỊCH LÝ / BẾ TẮC / SAI LẦM THƯỜNG GẶP -> GIẢI PHÁP ĐỘT PHÁ. Show an original animation of the actual mechanism, without mascots. "bullets" gồm 2-4 dòng (nửa đầu: vấn đề / rắc rối; nửa sau: giải pháp).
 - "animation": clip động visual thuật toán / toán học / sơ đồ / bảng biểu (kiểu Deep-ML & Tech Studio & 3Blue1Brown). "animation" là object có "preset" thuộc:
   linear_transform | calculus_curve | math_equation | trie_tree | graph_network | donut_chart | flowchart | system_layers | comparison_matrix | radar_chart | matrix_op | visual_algo | tree_graph | two_pointers | stack_queue | dp_grid | function | neural_net | bar_chart | sorting | counter | steps | stickman_explainer | onjsdev_visualizer | custom | pycode | manim.
   Với "pycode"/"manim": chỉ cần {"preset": "pycode"} và mô tả thật chi tiết ở "visual_prompt"
@@ -268,7 +275,7 @@ class _Settings:
 
     @property
     def lang_name(self) -> str:
-        return "tiếng Việt" if self.lang == "vi" else "English"
+        return {"vi": "tiếng Việt", "es": "español latinoamericano", "en": "English"}[self.lang]
 
     @property
     def is_short(self) -> bool:
@@ -294,7 +301,7 @@ class _Settings:
     def max_words(self) -> int | None:
         """Short có trần cứng 180s; mode khác không giới hạn trên."""
         if self.is_short:
-            return int(SHORT_MAX_SECONDS / 60 * self.wpm * 1.05)
+            return int(self.duration / 60 * self.wpm * 1.05)
         return None
 
     @property
@@ -337,7 +344,9 @@ def _int_cfg(key: str, default: int, lo: int, hi: int) -> int:
 
 
 def _load_settings() -> _Settings:
-    lang = "vi" if str(CONFIG.get("language", "vi") or "vi").lower().startswith("vi") else "en"
+    lang = str(CONFIG.get("language", "vi") or "vi").lower().split("-")[0]
+    if lang not in _T:
+        lang = "en"
     mode = str(CONFIG.get("active_mode", "long") or "long").lower()
     duration = _int_cfg("target_duration_seconds", 300, 30, 7200)
     mode_cfg = ((CONFIG.get("modes", {}) or {}).get(mode, {}) or {})
@@ -358,6 +367,19 @@ def _system(s: _Settings) -> str:
         base = _SYSTEM_DOCUMENTARY_VI if s.lang == "vi" else _SYSTEM_DOCUMENTARY_EN
     else:
         base = _SYSTEM_VI if s.lang == "vi" else _SYSTEM_EN
+    # CIVIIC_SPANISH_PROMPT
+    if s.lang == "es":
+        base += (
+            "\nTodos los textos destinados al publico deben estar en espanol latinoamericano. "
+            "Incluye titulo, narracion, encabezados, subtitulos y descripcion. "
+            "Respeta estrictamente el limite de palabras. "
+            "Explica mecanismos reales con ejemplos practicos. "
+            "No utilices mascotas infantiles ni personajes decorativos. "
+            "No inventes referencias ni datos cientificos. "
+            "Relaciona cada afirmacion tecnica con evidencia verificable. "
+            "Crea escenas originales y visualmente diferentes. "
+            "Evita ejemplos informaticos cuando no correspondan al tema."
+        )
     return base + (
         "\nEVIDENCE LEDGER: Với claim kỹ thuật quan trọng, thêm claim_ids vào scene và mảng evidence ở JSON gốc. "
         "source_url chỉ được sao chép nguyên văn URL có trong khối research; tuyệt đối không tự tạo URL. "

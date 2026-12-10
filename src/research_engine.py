@@ -331,6 +331,85 @@ def _fetch_tier1_auto_search(topic: str) -> Optional[ResearchDocument]:
     """Thực thi Tầng 1: Tự động tìm kiếm & tải tài liệu trên mạng."""
     log.info("▶ [Research Tầng 1] Đang tự động tìm tài liệu trên mạng cho: '%s'", topic)
 
+
+    # CIVIIC_SPANISH_RESEARCH
+    if str(CONFIG.get("language", "")).startswith("es"):
+        import unicodedata
+
+        def normalize(value):
+            value = unicodedata.normalize("NFKD", value.lower())
+            return "".join(c for c in value if not unicodedata.combining(c))
+
+        query = topic.split("?")[0].strip("¿ ")
+        query = re.sub(
+            r"(?i)^(cómo funciona[n]?|por qué|qué es)\s+",
+            "",
+            query
+        )
+
+        query = re.sub(
+            r"(?i)\b(una?|unos|unas|el|la|los|las|por dentro)\b",
+            " ",
+            query
+        )
+
+        query = " ".join(query.split())
+
+        aliases = {
+            "nevera": ("refrigerador", "refrigeracion"),
+            "refrigerador": ("refrigerador", "refrigeracion"),
+            "frigorifico": ("refrigerador", "refrigeracion"),
+        }
+
+        searches = [query]
+        for word, variants in aliases.items():
+            if word in normalize(query):
+                searches = list(variants) + searches
+
+        for term in dict.fromkeys(searches):
+            res = _search_wikipedia_api(term, lang="es")
+
+            if not res:
+                continue
+
+            title = normalize(res.get("title", ""))
+            extract = res.get("extract", "")
+            url = res.get("url", "")
+
+            keywords = {
+                w for w in re.findall(r"\w+", normalize(term))
+                if len(w) >= 4
+            }
+
+            if not keywords:
+                continue
+
+            title_words = set(re.findall(r"\w+", title))
+
+            if not keywords.intersection(title_words):
+                continue
+
+            if not url.startswith("https://"):
+                continue
+
+            if len(extract) < 180:
+                continue
+
+            log.info("Fuente pertinente encontrada: %s", res["title"])
+
+            return ResearchDocument(
+                topic=topic,
+                tier="tier1_auto_search",
+                source_name=res["source"],
+                source_url=url,
+                title=res["title"],
+                concept=extract,
+                full_text=extract,
+            )
+
+        log.warning("No se encontro una fuente pertinente: %s", query)
+        return None
+
     # 1. Thử Wikipedia tiếng Việt
     res_vi = _search_wikipedia_api(topic, lang="vi")
     if res_vi and len(res_vi["extract"]) > 180:
@@ -707,11 +786,14 @@ def gather_research(topic: str, max_chars: int = 4000) -> ResearchDocument:
 
     # 1. Kiểm tra Cache
     cached = _load_cached_research(topic)
-    if cached:
+    if cached and not str(CONFIG.get("language", "")).startswith("es"):
         return cached
 
     # 2. Tầng 1: Tự động tìm & tải trên mạng
     doc = _fetch_tier1_auto_search(topic)
+
+    if str(CONFIG.get("language", "")).startswith("es") and not doc:
+        raise RuntimeError("No se encontro una referencia pertinente para el tema.")
 
     # 3. Tầng 2: Link backup
     if not doc:

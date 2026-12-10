@@ -142,7 +142,7 @@ def _synth_edge(text: str, out: Path) -> None:
 
     cfg = CONFIG["tts"]["edge"]
     lang = CONFIG.get("language", "vi")
-    voice = cfg["voice_vi"] if lang == "vi" else cfg["voice_en"]
+    voice = cfg.get("voice_es", "es-MX-JorgeNeural") if lang.startswith("es") else (cfg["voice_vi"] if lang == "vi" else cfg["voice_en"])
     rate = str(_mode_tts_config().get("edge_rate", cfg.get("rate", "-6%")))
     pitch = str(cfg.get("pitch", "+0Hz"))
     mp3_path = out.with_suffix(".mp3")
