@@ -3,10 +3,12 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from src.manim_validator import validate_manim_code
 from src.models import Scene, Script
+from src.config import RuntimePolicy, PublishingPolicy
 from src.publish_policy import evaluate_publish_policy
 from src.visual_director import plan_visuals
 
@@ -34,19 +36,56 @@ class TestProductionPolicies(unittest.TestCase):
         self.assertEqual(planned.scenes[0].contract.preferred_renderer, "manim")
 
     def test_publish_policy_requires_all_gates(self):
-        manifest = {"quality_passed": True, "title": "T", "topic": "X"}
-        approved = evaluate_publish_policy(
-            manifest,
-            {"passed": True, "blocking_errors": []},
-            {"passed": True, "errors": []},
+        policy = RuntimePolicy(
+            publishing=PublishingPolicy(
+                mode="automatic",
+                auto_publish_on_pass=True,
+            )
         )
-        self.assertTrue(approved.approved)
-        rejected = evaluate_publish_policy(
-            manifest,
-            {"passed": False, "blocking_errors": [{"name": "video"}]},
-            {"passed": True, "errors": []},
+
+        manifest = {
+            "quality_passed": True,
+            "title": "T",
+            "topic": "X",
+        }
+
+        with patch(
+            "src.publish_policy.get_runtime_policy",
+            return_value=policy,
+        ):
+            approved = evaluate_publish_policy(
+                manifest,
+                {"passed": True, "blocking_errors": []},
+                {"passed": True, "errors": []},
+            )
+            self.assertTrue(approved.approved)
+
+            rejected = evaluate_publish_policy(
+                manifest,
+                {"passed": False, "blocking_errors": [{"name": "video"}]},
+                {"passed": True, "errors": []},
+            )
+            self.assertFalse(rejected.approved)
+
+    def test_manual_mode_blocks_auto_publish(self):
+        policy = RuntimePolicy(
+            publishing=PublishingPolicy(
+                mode="manual",
+                auto_publish_on_pass=False,
+            )
         )
-        self.assertFalse(rejected.approved)
+
+        with patch(
+            "src.publish_policy.get_runtime_policy",
+            return_value=policy,
+        ):
+            decision = evaluate_publish_policy(
+                {"quality_passed": True, "title": "T", "topic": "X"},
+                {"passed": True, "blocking_errors": []},
+                {"passed": True, "errors": []},
+            )
+            self.assertFalse(decision.approved)
+            self.assertEqual(decision.action, "keep_private")
 
 
 if __name__ == "__main__":
