@@ -380,6 +380,26 @@ def _system(s: _Settings) -> str:
             "Crea escenas originales y visualmente diferentes. "
             "Evita ejemplos informaticos cuando no correspondan al tema."
         )
+    # CIVIIC_RETENTION_V2
+    if s.lang == "es":
+        base += (
+            "\nESPECIALIZACION EN INGENIERIA COTIDIANA: "
+            "Empieza directamente con una revelacion sorprendente. "
+            "Los primeros tres segundos deben mostrar y explicar el objeto. "
+            "Cada escena debe describir partes reales y acciones visibles. "
+            "Incluye al menos un ejemplo cotidiano concreto. "
+            "Explica causas y consecuencias en orden logico. "
+            "Evita introducciones largas, relleno y despedidas genericas. "
+            "No digas que el frio no existe o que no hay energia termica. "
+            "Explica que refrigerar significa transferir calor. "
+            "No uses afirmaciones absolutas sin respaldo cientifico. "
+            "Toda afirmacion importante debe vincularse con fuentes reales. "
+            "No uses personajes infantiles. "
+            "No conviertas mecanismos fisicos en algoritmos informaticos. "
+            "La ultima escena debe mostrar una revelacion visual del mecanismo. "
+            "Todos los textos visibles deben estar en espanol latinoamericano."
+        )
+
     return base + (
         "\nEVIDENCE LEDGER: Với claim kỹ thuật quan trọng, thêm claim_ids vào scene và mảng evidence ở JSON gốc. "
         "source_url chỉ được sao chép nguyên văn URL có trong khối research; tuyệt đối không tự tạo URL. "

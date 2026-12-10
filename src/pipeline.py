@@ -178,6 +178,9 @@ def _render_video(script: Script, workdir: Path) -> tuple[Path, Path, list[float
         anim_cfg = CONFIG.get("animation", {}) or {}
         contract = scene.contract
         preferred_renderer = contract.preferred_renderer if contract else ""
+        civiic_strict = bool(CONFIG.get("civiic_strict_visuals", False))
+        if civiic_strict:
+            preferred_renderer = "manim"
         renderer_label: str | None = None
         mode_cfg = ((CONFIG.get("modes", {}) or {}).get(str(CONFIG.get("active_mode") or "long"), {}) or {})
         mode_anim_cfg = mode_cfg.get("animation", {}) or {}
@@ -198,7 +201,7 @@ def _render_video(script: Script, workdir: Path) -> tuple[Path, Path, list[float
             # Tầng 0: visualizer dọc chuyên thuật toán. Chỉ dùng khi nhận diện chắc chắn;
             # không còn mặc định mọi chủ đề lạ (Pi, mê cung, công thức...) thành Bubble Sort.
             short_algo = _short_visualizer_algorithm(acfg, visual_desc)
-            if short_algo and (preset == "onjsdev_visualizer" or is_short):
+            if not civiic_strict and short_algo and (preset == "onjsdev_visualizer" or is_short):
                 try:
                     from .onjsdev_visualizer import generate_onjsdev_short_video
                     onjs_path = workdir / f"onjsdev_{i:02d}.mp4"
@@ -231,6 +234,7 @@ def _render_video(script: Script, workdir: Path) -> tuple[Path, Path, list[float
             # Ưu tiên Motion Graphics vì có MathJax xử lý công thức toán mượt mà, layout đẹp, không bị lỗi LaTeX/chữ đè
             if (
                 code_video is None
+                and not civiic_strict
                 and preferred_renderer == "motion_graphics"
                 and anim_cfg.get("motion_graphics_enabled", True)
                 and is_motion_graphics_available()
@@ -275,7 +279,7 @@ def _render_video(script: Script, workdir: Path) -> tuple[Path, Path, list[float
                 or (code_video is None and (preset in algo_presets or "manim" in visual_desc.lower() or is_math_or_algo))
             )
             if code_video is None and should_try_manim:
-                manim_code = acfg.get("code") if preset == "manim" else None
+                manim_code = acfg.get("code") if preset == "manim" and not civiic_strict else None
                 if not manim_code and visual_desc:
                     clean_topic = re.sub(r"^\[(?:Tập|Part)\s*\d+/\d+\]\s*", "", script.title or "").strip()
                     manim_code = generate_manim_from_prompt(
@@ -303,12 +307,13 @@ def _render_video(script: Script, workdir: Path) -> tuple[Path, Path, list[float
                             renderer_label = "manim"
                             log.info("Scene %d: Render thành công bằng Manim (3Blue1Brown)", i)
                     except Exception as e:  # noqa: BLE001
-                        log.warning("Manim scene %d lỗi: %s", i, e)
+                        log.exception("Error Manim escena %d: %s", i, e)
 
             # Fallback sau Manim: Motion Graphics an toàn, không thực thi Python do LLM sinh.
             if (
                 code_video is None
                 and anim_cfg.get("motion_graphics_enabled", True)
+                and not civiic_strict
                 and is_motion_graphics_available()
                 and "motion_graphics" in renderer_order
             ):
@@ -363,6 +368,12 @@ def _render_video(script: Script, workdir: Path) -> tuple[Path, Path, list[float
                 except Exception as e:  # noqa: BLE001
                     log.warning("MathViz fallback scene %d lỗi: %s", i, e)
                     anim = None
+        if civiic_strict and not code_video:
+            raise RuntimeError(
+                f"Escena {i}: no se pudo generar una animacion valida. "
+                "Produccion detenida para evitar contenido visual incorrecto."
+            )
+
         anim_scenes.append(anim)
         code_videos.append(code_video)
 
@@ -438,13 +449,13 @@ def _render_video(script: Script, workdir: Path) -> tuple[Path, Path, list[float
     captions_dict: dict[str, Path] = {}
     if CONFIG["subtitles"].get("enabled"):
         try:
-            srt_path = srt_from_scenes(scene_texts, durations, workdir / "subs_vi.srt", scene_timings)
-            captions_dict["vi"] = srt_path
-            from .subtitles import translate_srt_to_english
-
-            srt_en = translate_srt_to_english(srt_path, workdir / "subs_en.srt")
-            if srt_en and srt_en.exists():
-                captions_dict["en"] = srt_en
+            lang = str(CONFIG.get("language", "es")).split("-")[0]
+            srt_path = srt_from_scenes(
+                scene_texts, durations,
+                workdir / f"subs_{lang}.srt",
+                scene_timings
+            )
+            captions_dict[lang] = srt_path
         except Exception as e:  # noqa: BLE001 - phụ đề không bắt buộc
             log.warning("Sinh phụ đề lỗi: %s", e)
             srt_path = None

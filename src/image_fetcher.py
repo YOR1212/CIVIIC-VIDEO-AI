@@ -344,6 +344,11 @@ def fetch_image(query: str, index: int = 0) -> Path | None:
       - Sau đó thử tìm ảnh stock: Google -> DuckDuckGo -> Pexels -> Openverse -> TinyFish.
       - Nếu không tìm được stock và bật ``images.ai_enabled`` (mặc định) -> Tự động sinh ảnh AI bám sát chủ đề!
     """
+    # CIVIIC_ORIGINAL_VISUALS
+    # Strict mode uses original procedural animations only.
+    if CONFIG.get("civiic_strict_visuals", False):
+        return None
+
     query = (query or "").strip()
     if not query:
         return None

@@ -786,8 +786,15 @@ def gather_research(topic: str, max_chars: int = 4000) -> ResearchDocument:
 
     # 1. Kiểm tra Cache
     cached = _load_cached_research(topic)
-    if cached and not str(CONFIG.get("language", "")).startswith("es"):
-        return cached
+    if cached:
+        spanish = str(CONFIG.get("language", "")).startswith("es")
+        if not spanish:
+            return cached
+        if (
+            cached.source_name == "Wikipedia (ES)"
+            and cached.source_url.startswith("https://es.wikipedia.org/")
+        ):
+            return cached
 
     # 2. Tầng 1: Tự động tìm & tải trên mạng
     doc = _fetch_tier1_auto_search(topic)

@@ -47,7 +47,7 @@ modes:
     tts:
       vieneu_speed: 0.82
       edge_rate: "-18%"
-      sentence_pause: 0.45
+      sentence_pause: 0.12
     animation:
       animate_from_start: false
       max_animation_ratio: 0.20
@@ -244,7 +244,7 @@ tts:
     rate: "-10%"    # Giảm 10% tốc độ đọc để nhịp video chậm rãi, người xem kịp hiểu (FIX-03/FIX-17)
     pitch: "+0Hz"
   # Khoảng nghỉ tự nhiên giữa các câu (giây) giúp nhịp video thở được, không bị dồn dập
-  sentence_pause: 0.25
+  sentence_pause: 0.12
 
 # ---- Visual ----
 visual:
@@ -259,17 +259,17 @@ visual:
   font_regular: "assets/fonts/BeVietnamPro-Regular.ttf"
   typography:
     heading_min_horizontal: 36
-    heading_min_vertical: 42
+    heading_min_vertical: 54
     body_horizontal: 36
-    body_vertical: 42
+    body_vertical: 54
     overlay_min_horizontal: 40
     overlay_min_vertical: 46
     subtitle_horizontal: 40
-    subtitle_vertical: 52
+    subtitle_vertical: 64
     motion_subtitle_horizontal: 38
-    motion_subtitle_vertical: 36
+    motion_subtitle_vertical: 56
   # Thời gian chuyển cảnh crossfade giữa các scene (giây)
-  crossfade: 0.4
+  crossfade: 0.18
 
 # ---- Animation code do AI viết ----
 animation:
@@ -277,7 +277,7 @@ animation:
   ai_code_primary: true        # Ưu tiên AI sinh code Manim; Matplotlib AI bị tắt bên dưới
   animate_from_start: true     # Scene 1 (Hook) luôn mở đầu bằng animation động do code AI vẽ
   min_animation_ratio: 0.55    # Mốc tham khảo cho báo cáo; không ép cảnh thành animation
-  motion_graphics_enabled: true # Bật engine Motion Graphics HTML5/Canvas qua Edge Headless (chuẩn Tech Studio)
+  motion_graphics_enabled: false
   manim_enabled: true          # Bật Manim cho các scene thuật toán sâu (chuẩn 3Blue1Brown)
   # Chất lượng render manim: high_quality cho độ nét 1080p tối đa
   manim_quality: "high_quality"
@@ -285,7 +285,7 @@ animation:
   manim_fps: 30
   # Timeout cứng cho 1 lần render manim (giây); nâng lên 480s để scene phức tạp render trọn vẹn.
   manim_timeout: 480
-  renderer_order: [manim, motion_graphics, static]
+  renderer_order: [manim]
   matplotlib_fallback_enabled: false
   mathviz_fallback_enabled: false
   sandbox:
@@ -318,7 +318,7 @@ visual_style:
 images:
   # Tự tìm & tải ảnh nền minh họa theo image_query của mỗi scene.
   # Nguồn: Openverse, Google, DuckDuckGo, Pexels.
-  enabled: true
+  enabled: false
   ai_enabled: true                # Tự động sinh ảnh AI minh họa đúng chủ đề khi stock photo không tìm thấy
   ai_primary: false               # false: tìm stock trước rồi fallback AI; true: luôn ưu tiên ảnh AI gen
   ai_provider: "pollinations"     # pollinations (FLUX 100% Free, không cần key) | huggingface | gemini
@@ -329,12 +329,12 @@ videos:
   # Tải footage VIDEO thật (Pexels Videos) theo video_query của mỗi scene, dùng
   # làm nền động + chữ overlay -> trực quan, sinh động hơn ảnh tĩnh.
   # CẦN PEXELS_API_KEY (không có key -> tự động fallback về ảnh tĩnh/AI video).
-  enabled: true
+  enabled: false
   max_per_video: 10       # mở rộng số scene tối đa dùng b-roll trong 1 video (từ 6 lên 10)
 
 # ---- Video AI sinh từ nhiều ảnh / video diffusion ----
 ai_video:
-  enabled: true
+  enabled: false
   max_per_run: 2                  # Tối đa 2 cảnh dùng clip AI mỗi video
   images_per_clip: 3             # ai_motion sinh 3 ảnh/cảnh, pan/zoom và chuyển mềm
   provider: "ai_motion"           # ai_motion (0đ, không cần key, tức thì) | fal | pollinations
@@ -361,7 +361,7 @@ thumbnail:
 subtitles:
   enabled: true           # Vẫn sinh file .srt (tiếng Việt & tiếng Anh) để upload CC lên YouTube
   whisper_model: "base"   # (chỉ dùng khi fallback Whisper) tiny|base|small|medium
-  burn_in: false          # false: không in đè phụ đề chữ vào khung hình video (chỉ dùng file .srt rời)
+  burn_in: true
 
 # ---- Kiểm định chất lượng trước upload ----
 quality_control:
@@ -521,3 +521,6 @@ research:
     - backup_links
     - offline_docs
   enforce_strict_accuracy: true # Bắt buộc kịch bản và animation phải bám sát công thức/số liệu thật
+
+# CIVIIC strict visual policy
+civiic_strict_visuals: true

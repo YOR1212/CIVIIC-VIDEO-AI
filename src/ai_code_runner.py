@@ -431,7 +431,35 @@ def generate_manim_from_prompt(
     )
     try:
         log.info("Đang gọi AI chuyên code sinh Manim animation...")
-        resp = generate_text(prompt, max_tokens=2048, task="code")
+        if str(CONFIG.get("language", "")).startswith("es"):
+            vertical = int(CONFIG["visual"]["height"]) > int(CONFIG["visual"]["width"])
+            prompt += (
+                "\nFINAL MANDATORY VISUAL RULES:\n"
+                "Every visible text label must be in Latin American Spanish. "
+                "Depict the actual physical object and its mechanism. "
+                "Never replace physical machinery with computer servers, "
+                "API gateways, abstract boxes, or unrelated algorithms. "
+                "No cartoon mascots, stickmen, logos or watermarks. "
+                "Use large recognizable silhouettes and components. "
+                "Show the parts moving in the correct sequence. "
+                "Prefer clean technical illustrations with depth, "
+                "meaningful arrows and scientifically correct color coding. "
+                "Keep text short and easily readable. "
+                "Do not invent quantities or physical laws. "
+                "Only use supported Manim primitives. "
+                "Use Text instead of LaTeX when possible. "
+                "Return complete syntactically valid Python. "
+            )
+            if vertical:
+                prompt += (
+                    "\nVERTICAL 9:16: logical camera width 7.875, height 14. "
+                    "Override earlier landscape coordinates. "
+                    "Keep objects inside x=-3.3 to 3.3 and y=-4.5 to 5.3. "
+                    "Reserve the lower area for subtitles. "
+                    "Use vertical arrangements and large illustrations."
+                )
+
+        resp = generate_text(prompt, max_tokens=4096, task="code")
         return _clean_and_validate_code(resp, framework="manim")
     except Exception as e:
         log.warning("AI sinh code manim thất bại: %s", e)
@@ -906,14 +934,48 @@ def run_manim_code(
     for attempt in range(max_repairs + 1):
         from .manim_validator import validate_manim_code
 
+        try:
+            compile(current_code, "generated_manim.py", "exec")
+        except SyntaxError as exc:
+            log.warning("Manim syntax error: %s", exc)
+            if auto_repair and attempt < max_repairs:
+                fixed = repair_code_with_ai(
+                    current_code, str(exc),
+                    framework="manim", duration=duration
+                )
+                if fixed:
+                    current_code = fixed
+                    continue
+            return None
+
         validation = validate_manim_code(current_code)
         if not validation.allowed:
             log.error("Từ chối code Manim do vi phạm policy: %s", "; ".join(validation.errors))
             return None
-        prelude = _MANIM_PRELUDE.format(
-            width=int(width), height=int(height), fps=int(fps),
-            duration=float(duration), bg=background_color,
-        )
+        # Replace only known placeholders.
+        prelude = _MANIM_PRELUDE
+        for key, value in {
+            "width": int(width),
+            "height": int(height),
+            "fps": int(fps),
+            "duration": float(duration),
+            "bg": background_color,
+        }.items():
+            prelude = prelude.replace("{" + key + "}", str(value))
+
+        prelude = prelude.replace("{{", "{").replace("}}", "}")
+
+        # Match the logical camera frame to output orientation.
+        if height > width:
+            prelude += (
+                "\nconfig.frame_height = 14.0\n"
+                + "config.frame_width = "
+                + str(14.0 * width / height)
+                + "\n"
+            )
+
+        compile(prelude, "manim_prelude.py", "exec")
+
         script.write_text(prelude + current_code, encoding="utf-8")
 
         from .manim_runner import execute_manim_script
