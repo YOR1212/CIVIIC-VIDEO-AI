@@ -424,7 +424,7 @@ publishing:
   mode: manual
   staging_privacy: private
   final_privacy: public
-   auto_publish_on_pass: false
+  auto_publish_on_pass: false
   processing_timeout_seconds: 1800
   poll_interval_seconds: 30
   max_retries: 2
