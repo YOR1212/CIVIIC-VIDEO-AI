@@ -4,7 +4,8 @@
 videos_per_run: 1
 
 # Ngôn ngữ nội dung: vi | en
-language: vi
+language: es
+words_per_minute: 135
 
 # Độ dài video mục tiêu (giây). ~300 = 5 phút (bị mode ghi đè khi chạy)
 target_duration_seconds: 300
@@ -226,7 +227,6 @@ llm:
 tts:
   # Thứ tự fallback: vieneu -> edge (đã TẠM BỎ elevenlabs)
   providers:
-    - vieneu
     - edge
   vieneu:
     # Giọng preset của VieNeu-TTS v3 Turbo. Nam: "Minh Quân Pro", "Anh Khôi", "Thái Sơn".
@@ -240,6 +240,7 @@ tts:
     # Giọng NAM tiếng Việt của Edge (NamMinh). Nữ: vi-VN-HoaiMyNeural
     voice_vi: "vi-VN-NamMinhNeural"
     voice_en: "en-US-GuyNeural"
+    voice_es: "es-MX-JorgeNeural"
     rate: "-10%"    # Giảm 10% tốc độ đọc để nhịp video chậm rãi, người xem kịp hiểu (FIX-03/FIX-17)
     pitch: "+0Hz"
   # Khoảng nghỉ tự nhiên giữa các câu (giây) giúp nhịp video thở được, không bị dồn dập
@@ -420,10 +421,10 @@ youtube:
   made_for_kids: false
 
 publishing:
-  mode: automatic
+  mode: manual
   staging_privacy: private
   final_privacy: public
-  auto_publish_on_pass: true
+   auto_publish_on_pass: false
   processing_timeout_seconds: 1800
   poll_interval_seconds: 30
   max_retries: 2
