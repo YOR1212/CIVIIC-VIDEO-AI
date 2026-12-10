@@ -3,9 +3,6 @@ name: Tạo & upload video tech
 on:
   # 00:00 UTC = 07:00 Việt Nam: cứ 3 ngày tạo 1 video dài.
   # 12:00 UTC = 19:00 Việt Nam: tạo 1 Short mỗi ngày.
-  schedule:
-    - cron: "0 0 */3 * *"
-    - cron: "0 12 * * *"
   # Cho phép chạy tay từ tab Actions
   workflow_dispatch:
     inputs:
